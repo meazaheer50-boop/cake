@@ -224,7 +224,7 @@ cap.traverse(o=>{if(o.isMesh)o.castShadow=true});
 const SP=140,spPos=new Float32Array(SP*3);
 for(let k=0;k<SP;k++){const a=Math.random()*6.28,r=2.8+Math.random()*2.2;spPos.set([Math.cos(a)*r,Math.random()*6-1,Math.sin(a)*r],k*3)}
 const spGeo=new THREE.BufferGeometry();spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));
-const sparkles=new THREE.Points(spGeo,new THREE.PointsMaterial({color:'#ffd76a',size:.07,transparent:true,opacity:.85,depthWrite:false}));scene.add(sparkles);
+const sparkles=new THREE.Points(spGeo,new THREE.PointsMaterial({color:'#ffd76a',size:.07,transparent:true,opacity:.85,depthWrite:false}));
 
 // confetti
 const cGeo=new THREE.PlaneGeometry(.12,.07);
