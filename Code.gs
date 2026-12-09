@@ -41,7 +41,9 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    let body;
+    try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
+    catch (err) { return out_({ ok: false, error: 'bad' }); }
     if (body.action !== 'take') return out_({ ok: false, error: 'unknown' });
 
     const i = Number(body.i);
