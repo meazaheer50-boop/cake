@@ -254,7 +254,7 @@ addEventListener('pointerup',e=>{
 });
 
 // ---------- shared state (Google Sheet via Apps Script) ----------
-const API='__API_URL__';
+const API='https://script.google.com/macros/s/AKfycbzuuhvsaMIg5rhuM9A0Htz9Ye3Qa9w0Qy32rRyOQYeOrFhter3E9hS0KpP0N0qBEYA/exec';
 const live=/^https:\/\/script\.google\.com\//.test(API);
 const host=new URLSearchParams(location.search).has('host');
 const grab=$('grab'),bake=$('bake');
