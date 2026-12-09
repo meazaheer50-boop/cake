@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Graduation Cake</title>
+<meta name="claude:search" content="A shared 3D graduation thank-you cake for a team: everyone who opens the page sees the same cake, and each person can grab one slice, which flies off in a burst of confetti and disappears for everybody. The cake spins on a stand under a floating graduation cap, with flickering candles, drips and berries, a live count of slices left and a list of who has had cake. Like a virtual office birthday cake.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyful office party — playful but tidy.
+   IDEA: the real cake on the break-room table that shrinks as the team helps themselves.
+   PICTURE: a live 3D layered cake on a stand; slices fly out with confetti, for everyone at once.
+   COLOUR and TYPE: deep teal room, raspberry + vanilla cake, gold sparkle; Fredoka + Inter.
+   LAYOUT: title, full-width 3D stage, then one action bar with the slice meter and who's had cake. */
+:root{color-scheme:light dark;--bg:light-dark(#0f5753,#072c2a);--bg2:light-dark(#18857a,#0d4a45);--ink:#f6fbf9;--soft:light-dark(#d3ece6,#a9cfc8);--rasp:#e0245e;--gold:#ffc83d;--card:light-dark(rgba(255,255,255,.1),rgba(255,255,255,.06))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(110% 70% at 50% 18%,var(--bg2),var(--bg) 72%);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,.btn,.big{font-family:Fredoka,Inter,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{text-align:center;padding:clamp(22px,4vw,44px) 16px 0;position:relative;z-index:2}
+.top p{margin:0;color:var(--soft);font-weight:500}
+.top .names{color:var(--gold);font-weight:600;font-size:15px;margin-bottom:6px;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:6px 0 4px;text-wrap:balance;font-weight:700}
+</style>
+<header class="top">
+  <p>BSc Computer Science</p>
+  <h1>I made it — thank you, Metabox family</h1>
+  <p class="names">Abdullah · Amyaaz · Ayman · Bradley · Ishaaq · Azhar · Ulysse · Vineshen · Zubair</p>
+  <p id="hint">Your support carried me through. I baked a cake with a slice for each of you, so tap one and take it with my thanks.</p>
+</header>
+
+<style>
+.stage{position:relative;height:clamp(360px,64vh,700px);margin-top:-10px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.toast{position:absolute;left:50%;bottom:18px;transform:translate(-50%,20px);background:#fff;color:#3b2430;font-weight:600;padding:10px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;transition:.35s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--soft);padding:20px}
+.fallback[hidden]{display:none}
+</style>
+<section class="stage" id="stage">
+  <canvas id="gl" aria-label="3D thank-you cake. Tap a slice to take it."></canvas>
+  <div class="fallback" id="loading">Bringing out the cake…</div>
+  <div class="toast" id="toast" role="status"></div>
+</section>
+
+<style>
+.bar{max-width:880px;margin:0 auto 48px;padding:18px max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;background:var(--card);border-radius:24px;backdrop-filter:blur(6px)}
+.pie{width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--rasp) calc(var(--f)*360deg),rgba(255,255,255,.15) 0);transition:--f .6s;box-shadow:inset 0 0 0 5px rgba(255,255,255,.18)}
+.big{font-size:24px;font-weight:600;line-height:1.1;margin:0}
+.sub{margin:2px 0 0;color:var(--soft);font-size:15px}
+.who{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14)}
+.btns{display:flex;flex-direction:column;gap:8px}
+.btn{min-height:46px;padding:0 22px;border-radius:999px;border:0;background:var(--rasp);color:#fff;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 6px 0 #9c1240;transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #9c1240}
+.btn.ghost{background:transparent;border:2px solid var(--ink);box-shadow:none}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn[hidden]{display:none}
+@media(max-width:600px){.bar{grid-template-columns:auto minmax(0,1fr);margin-inline:12px}.btns{grid-column:1/-1}}
+</style>
+<section class="bar">
+  <div class="pie" id="pie" style="--f:1" aria-hidden="true"></div>
+  <div>
+    <p class="big" id="left">10 slices left</p>
+    <p class="sub" id="sub">Be the first to take a slice.</p>
+    <div class="who" id="who"></div>
+  </div>
+  <div class="btns">
+    <button class="btn" id="grab">Take my slice</button>
+    <button class="btn ghost" id="bake" hidden>Bake another cake</button>
+  </div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(4,30,28,.6);padding:16px}
+.dlg[hidden]{display:none}
+.dlg form{width:min(440px,100%);background:#fff8ee;color:#3b2430;border-radius:22px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.dlg h2{font-family:Fredoka,sans-serif;font-size:28px;line-height:1.1;margin:0 0 6px;color:var(--rasp)}
+.dlg p{margin:0 0 14px;font-size:15px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pick{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #f1c4d3;background:#fff;color:#3b2430;font:600 15px Inter,sans-serif;cursor:pointer}
+.pick:hover,.pick:focus-visible{border-color:var(--rasp);outline:none}
+.dlg input{width:100%;min-height:46px;border-radius:12px;border:2px solid #e8d6cc;padding:0 14px;font:16px Inter,sans-serif;margin-bottom:12px;color:#3b2430;background:#fff}
+.dlg input:focus{outline:none;border-color:var(--rasp)}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end}
+.dlg .btn.ghost{color:#3b2430;border-color:#3b2430}
+.chip small{font-weight:500;opacity:.75;margin-left:6px}
+</style>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt">
+  <form id="nmf">
+    <h2 id="dlgt">Who's taking this slice?</h2>
+    <p>Tap your name so everyone knows you celebrated with me.</p>
+    <div class="picks" id="picks"></div>
+    <label for="nm" class="sub" style="display:block;margin-bottom:4px;color:#6b5560">Not listed? Type your name</label>
+    <input id="nm" maxlength="40" autocomplete="name">
+    <div class="row"><button type="button" class="btn ghost" id="nmx">Cancel</button><button class="btn">Take it</button></div>
+  </form>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+const stage=$('stage'),canvas=$('gl'),toastEl=$('toast');
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const N=10,R=2.6,GAP=.006;
+const LAYERS=[[.5,'#f3d29a',.8],[.1,'#d0204f',.45],[.5,'#f3d29a',.8],[.12,'#fff5e8',.5],[.2,'#ff7aa2',.35]];
+const H=LAYERS.reduce((s,l)=>s+l[0],0);
+
+let toastT;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600)}
+
+// ---------- scene ----------
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true})}catch(e){$('loading').textContent='Your browser could not draw the 3D cake, but you can still grab a slice below.'}
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(34,1,.1,100);
+if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping}
+
+scene.add(new THREE.HemisphereLight('#fff6ea','#0f5753',1.3));
+const sun=new THREE.DirectionalLight('#ffffff',2.6);sun.position.set(4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5});scene.add(sun);
+const glow=new THREE.PointLight('#ffb347',10,7,2);glow.position.set(0,H+1,0);scene.add(glow);
+
+const mats={};
+const mat=(c,r=.6,m=0,e)=>mats[c+r+m]??=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e||'#000'});
+
+// stand
+const plate=new THREE.Mesh(new THREE.CylinderGeometry(3.25,3.3,.12,72),mat('#f4f8f7',.25,.1));plate.position.y=-.06;plate.receiveShadow=true;scene.add(plate);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(3.27,.05,10,90),mat('#ffc83d',.3,.8));rim.rotation.x=Math.PI/2;rim.position.y=-.02;scene.add(rim);
+const ped=new THREE.Mesh(new THREE.CylinderGeometry(.42,.85,1.2,40),mat('#e7efee',.3,.1));ped.position.y=-.72;scene.add(ped);
+const base=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.6,.14,60),mat('#e7efee',.3,.1));base.position.y=-1.37;scene.add(base);
+
+// cake
+const cake=new THREE.Group();scene.add(cake);
+const W=[];
+const flames=[];
+for(let i=0;i<N;i++){
+  const a0=i/N*Math.PI*2+GAP,a1=(i+1)/N*Math.PI*2-GAP,m=(a0+a1)/2;
+  const dir=new THREE.Vector3(Math.cos(m),0,-Math.sin(m));
+  const sh=new THREE.Shape();sh.moveTo(0,0);sh.absarc(0,0,R,a0,a1,false);sh.lineTo(0,0);
+  const g=new THREE.Group();g.userData.i=i;let y=0;
+  for(const [h,c,r] of LAYERS){
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false,curveSegments:8});geo.rotateX(-Math.PI/2);
+    const ms=new THREE.Mesh(geo,mat(c,r));ms.position.y=y;ms.castShadow=ms.receiveShadow=true;ms.userData.i=i;g.add(ms);y+=h;
+  }
+  const add=(geo,mt,p,s)=>{const o=new THREE.Mesh(geo,mt);o.position.copy(p);if(s)o.scale.set(...s);o.castShadow=true;o.userData.i=i;g.add(o);return o};
+  add(new THREE.ConeGeometry(.17,.32,14),mat('#fff5e8',.4),dir.clone().multiplyScalar(2.15).setY(H+.16));
+  add(new THREE.SphereGeometry(.11,16,12),mat('#c2185b',.25),dir.clone().multiplyScalar(2.15).setY(H+.36));
+  for(const off of [-.09,.09]){
+    const len=.14+((i*7+(off>0?3:0))%5)*.05,am=m+off;
+    add(new THREE.CapsuleGeometry(.055,len,4,8),mat('#ff7aa2',.35),new THREE.Vector3(Math.cos(am)*(R-.01),H-len/2-.02,-Math.sin(am)*(R-.01)));
+  }
+  if(i%2===0){
+    const p=dir.clone().multiplyScalar(1.3);
+    add(new THREE.CylinderGeometry(.05,.05,.56,12),mat(['#ffc83d','#ffffff','#7fe0c6','#ff9ab8'][(i/2)%4],.4),p.clone().setY(H+.28));
+    const f=add(new THREE.SphereGeometry(.07,12,10),new THREE.MeshBasicMaterial({color:'#ffd35a'}),p.clone().setY(H+.66),[1,1.9,1]);
+    f.castShadow=false;flames.push(f);
+  }
+  g.visible=false;cake.add(g);
+  W.push({g,dir,state:'hidden',t0:0,delay:0});
+}
+
+// graduation cap topper
+const cap=new THREE.Group();scene.add(cap);
+const board=new THREE.Mesh(new THREE.BoxGeometry(1.15,.06,1.15),mat('#232a38',.5));board.rotation.y=Math.PI/4;board.position.y=.2;cap.add(board);
+cap.add(new THREE.Mesh(new THREE.CylinderGeometry(.4,.44,.32,32),mat('#1b212d',.6)));
+const btn=new THREE.Mesh(new THREE.SphereGeometry(.06,12,10),mat('#ffc83d',.3,.8));btn.position.y=.25;cap.add(btn);
+const tassel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.55,8),mat('#ffc83d',.3,.8));tassel.position.set(.62,-.03,.2);cap.add(tassel);
+const tend=new THREE.Mesh(new THREE.ConeGeometry(.07,.18,10),mat('#ffc83d',.3,.8));tend.position.set(.62,-.36,.2);cap.add(tend);
+cap.traverse(o=>{if(o.isMesh)o.castShadow=true});
+
+// sparkles
+const SP=140,spPos=new Float32Array(SP*3);
+for(let k=0;k<SP;k++){const a=Math.random()*6.28,r=2.8+Math.random()*2.2;spPos.set([Math.cos(a)*r,Math.random()*6-1,Math.sin(a)*r],k*3)}
+const spGeo=new THREE.BufferGeometry();spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));
+const sparkles=new THREE.Points(spGeo,new THREE.PointsMaterial({color:'#ffd76a',size:.07,transparent:true,opacity:.85,depthWrite:false}));scene.add(sparkles);
+
+// confetti
+const cGeo=new THREE.PlaneGeometry(.12,.07);
+const cMats=['#e0245e','#ffc83d','#7fe0c6','#ffffff','#ff9ab8','#5bc0ff'].map(c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));
+let bits=[];
+function burst(at,n=90){
+  if(reduce)return;
+  for(let k=0;k<n;k++){
+    const m=new THREE.Mesh(cGeo,cMats[k%cMats.length]);m.position.copy(at);
+    m.userData={v:new THREE.Vector3((Math.random()-.5)*7,Math.random()*6+3,(Math.random()-.5)*7),s:new THREE.Vector3(Math.random()*9,Math.random()*9,Math.random()*9),life:2.4};
+    scene.add(m);bits.push(m);
+  }
+}
+
+// ---------- animations ----------
+const bounce=x=>{const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
+const ease=x=>1-Math.pow(1-x,3);
+function dropIn(i,delay=0){const w=W[i];w.g.visible=true;w.g.scale.setScalar(1);w.g.rotation.set(0,0,0);w.g.position.set(0,6,0);w.state='drop';w.t0=performance.now();w.delay=delay}
+function fly(i){const w=W[i];if(w.state==='fly'||w.state==='gone')return;w.state='fly';w.t0=performance.now();
+  const p=new THREE.Vector3();w.g.localToWorld(p.copy(w.dir).multiplyScalar(1.6).setY(H));burst(p)}
+function hide(i){const w=W[i];w.state='gone';w.g.visible=false}
+
+let rotV=reduce?0:.18,drag=null,last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;const t=now/1000;
+  if(!drag)cake.rotation.y+=rotV*dt;
+  for(const w of W){
+    if(w.state==='drop'){
+      const p=Math.min(Math.max((now-w.t0)/(reduce?150:800)-w.delay,0),1);
+      w.g.position.y=6*(1-bounce(p));if(p>=1){w.g.position.y=0;w.state='whole'}
+    }else if(w.state==='fly'){
+      const p=Math.min((now-w.t0)/(reduce?200:1700),1),q=ease(Math.min(p*2.2,1));
+      w.g.position.copy(w.dir).multiplyScalar(1.8*q);
+      w.g.position.y=.9*q+Math.max(0,p-.45)**2*14;
+      w.g.rotation.y=p*p*7;w.g.rotation.z=Math.sin(p*Math.PI)*.35;
+      w.g.scale.setScalar(p>.7?Math.max(1-(p-.7)/.3,.001):1);
+      if(p>=1)hide(W.indexOf(w));
+    }
+  }
+  flames.forEach((f,k)=>{const s=1+Math.sin(t*14+k*2)*.12+Math.sin(t*23+k)*.06;f.scale.set(s,1.9*s,s)});
+  glow.intensity=10+Math.sin(t*9)*1.4+Math.sin(t*17)*.8;
+  cap.position.set(0,H+1.35+Math.sin(t*1.6)*.12,0);cap.rotation.y=t*.7;cap.rotation.z=Math.sin(t*1.2)*.08;
+  const pa=spGeo.attributes.position;for(let k=0;k<SP;k++){let y=pa.getY(k)+dt*(.25+(k%5)*.08);if(y>5.5)y=-1;pa.setY(k,y)}pa.needsUpdate=true;
+  sparkles.material.opacity=.6+Math.sin(t*3)*.25;
+  bits=bits.filter(b=>{const u=b.userData;u.life-=dt;u.v.y-=9.8*dt;u.v.multiplyScalar(.985);b.position.addScaledVector(u.v,dt);
+    b.rotation.x+=u.s.x*dt;b.rotation.y+=u.s.y*dt;if(u.life<=0||b.position.y<-3){scene.remove(b);return false}return true});
+  if(renderer)renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+function size(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!renderer||!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  const d=w/h<1.1?10.5/Math.max(w/h,.5):9.4;
+  camera.position.set(0,d*.5,d);camera.lookAt(0,.7,0);camera.updateProjectionMatrix();
+}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+requestAnimationFrame(frame);
+
+// picking and dragging
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,moved:0}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag.x=e.clientX;drag.moved+=Math.abs(dx);cake.rotation.y+=dx*.01});
+addEventListener('pointerup',e=>{
+  if(!drag)return;const click=drag.moved<6;drag=null;if(!click||e.target!==canvas)return;
+  const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(cake.children,true).find(h=>h.object.parent.visible);
+  if(hit)take(hit.object.userData.i);
+});
+
+// ---------- shared state (Google Sheet via Apps Script) ----------
+const API='__API_URL__';
+const live=/^https:\/\/script\.google\.com\//.test(API);
+const host=new URLSearchParams(location.search).has('host');
+const grab=$('grab'),bake=$('bake');
+const TEAM=['Abdullah','Amyaaz','Ayman','Bradley','Ishaaq','Azhar','Ulysse','Vineshen','Zubair','Zaheer'];
+const clean=x=>String(x||'').replace(/\s+/g,' ').trim().slice(0,40);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let first=true,taken=new Map(),myName=clean(store.get('cakeName'));const pending=new Set();
+let mySlice=store.get('cakeSlice');mySlice=mySlice==null?null:Number(mySlice);
+
+function frontMost(){
+  let best=-1,bd=-9;const v=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+  W.forEach((w,i)=>{if(w.state!=='whole')return;v.copy(w.dir).applyAxisAngle(up,cake.rotation.y);if(v.z>bd){bd=v.z;best=i}});
+  return best;
+}
+const hadMine=()=>!host&&mySlice!=null&&taken.has(mySlice);
+
+function askName(){
+  return new Promise(res=>{
+    const dlg=$('dlg'),inp=$('nm');
+    inp.value=host?'':myName;
+    $('picks').replaceChildren(...TEAM.map(n=>{const b=document.createElement('button');b.type='button';b.className='pick';b.textContent=n;b.onclick=()=>done(n);return b}));
+    const done=n=>{n=clean(n);if(!n){inp.focus();return}dlg.hidden=true;res(n)};
+    $('nmf').onsubmit=e=>{e.preventDefault();done(inp.value)};
+    $('nmx').onclick=()=>{dlg.hidden=true;res('')};
+    dlg.hidden=false;setTimeout(()=>inp.focus(),50);
+  });
+}
+
+async function call(body){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  return r.json();
+}
+
+async function take(i){
+  if(i==null||i<0||W[i].state!=='whole')return;
+  if(hadMine()){toast('One slice each, so everyone gets theirs 💛');return}
+  const name=await askName();if(!name)return;
+  if(!host){myName=name;store.set('cakeName',name)}
+  if(W[i].state!=='whole'){i=frontMost();if(i<0)return}
+  const rec={name,at:Date.now()};
+  fly(i);taken.set(i,rec);pending.add(i);render();
+  if(!live){pending.delete(i);mySlice=i;toast(`Thank you for celebrating with me, ${name} 💛`);render();return}
+  try{
+    const r=await call({action:'take',i,name});
+    pending.delete(i);
+    if(r&&r.ok){if(!host){mySlice=i;store.set('cakeSlice',String(i))}toast(`Thank you for celebrating with me, ${name} 💛`);apply(r.slices)}
+    else if(r&&r.error==='taken'){toast('Someone beat you to that slice. Try another!');apply(r.slices,true)}
+    else throw new Error('refused');
+  }catch(e){pending.delete(i);taken.delete(i);dropIn(i);toast('That slice slipped away. Please try again.');render()}
+}
+grab.addEventListener('click',()=>{const i=frontMost();if(i<0)toast('Every slice is gone. Thank you all!');else take(i)});
+bake.hidden=true;
+
+const when=t=>t?new Date(t).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
+function render(){
+  const left=N-taken.size;
+  $('pie').style.setProperty('--f',left/N);
+  $('left').textContent=left?`${left} slice${left>1?'s':''} left`:'Every slice is gone';
+  const list=[...taken.entries()].sort((x,y)=>x[1].at-y[1].at);
+  $('sub').textContent=left===N?'Be the first to take a slice.':left?`${list.length} of you ${list.length===1?'has':'have'} celebrated with me so far.`:'Thank you all, truly. This degree is partly yours.';
+  grab.disabled=!left||hadMine();
+  grab.textContent=hadMine()?'Thank you for celebrating 🎓':host?'Take a slice for someone':'Take my slice';
+  $('who').replaceChildren(...list.map(([i,v])=>{
+    const c=document.createElement('span');c.className='chip';
+    c.textContent=`🍰 ${v.name||'A teammate'}${i===mySlice&&!host?' (you)':''}`;
+    const t=document.createElement('small');t.textContent=when(v.at);c.append(t);return c}));
+}
+
+function apply(slices,force){
+  $('loading').hidden=true;
+  const next=new Map();
+  for(const v of Array.isArray(slices)?slices:[]){const i=Number(v.i);if(Number.isInteger(i)&&i>=0&&i<N&&!next.has(i))next.set(i,{name:clean(v.name),at:Number(v.at)||0})}
+  if(first){first=false;taken=next;let k=0;W.forEach((w,i)=>{if(taken.has(i))hide(i);else dropIn(i,(k++)*.07)});render();return}
+  for(const [i,v] of next)if(W[i].state!=='fly'&&W[i].state!=='gone'){fly(i);toast(`${v.name||'A teammate'} just took a slice 🎓`)}
+  let k=0;for(const i of taken.keys())if(!next.has(i)&&(force||!pending.has(i))&&(W[i].state==='gone'||W[i].state==='fly'))dropIn(i,(k++)*.08);
+  for(const i of pending)if(!force&&!next.has(i))next.set(i,taken.get(i));
+  taken=next;render();
+}
+
+let busy=false;
+async function poll(){
+  if(busy||document.hidden||!live)return;busy=true;
+  try{const r=await(await fetch(API,{cache:'no-store'})).json();if(r&&r.ok)apply(r.slices)}
+  catch(e){if(first){first=false;$('loading').hidden=true;W.forEach((w,i)=>dropIn(i,i*.07));$('hint').textContent="Couldn't reach the shared cake. Check your connection and reload."}}
+  busy=false;
+}
+if(live){poll();setInterval(poll,4000);document.addEventListener('visibilitychange',poll)}
+else{first=false;$('loading').hidden=true;W.forEach((w,i)=>dropIn(i,i*.07));render();$('hint').textContent='Preview cake: slices are not shared yet.'}
+if(host)$('hint').textContent='Host mode: tap a slice and pick whose it is.';
+</script>
+</body>
+</html>
