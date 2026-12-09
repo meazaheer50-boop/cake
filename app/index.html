@@ -24,6 +24,48 @@ h1,.btn,.big{font-family:Fredoka,Inter,sans-serif}
 </head>
 <body>
 <style>
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.top,.stage,.bar{position:relative;z-index:1}
+</style>
+<canvas id="bg" aria-hidden="true"></canvas>
+<script>
+{
+const c=document.getElementById('bg'),x=c.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cols=['#e0245e','#ffc83d','#7fe0c6','#ffffff','#ff9ab8','#5bc0ff'];
+let W=0,H=0,D=1,sp=[],tr=[],mx=-999,my=-999,lastMove=0;
+function size(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);
+  const n=Math.round(Math.min(140,W*H/9000));
+  while(sp.length<n)sp.push({x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,dx:(Math.random()-.5)*.25,dy:.15+Math.random()*.35,a:Math.random()*6.3,va:(Math.random()-.5)*.03,l:6+Math.random()*7,c:cols[sp.length%cols.length],o:.35+Math.random()*.45});
+  sp.length=n}
+addEventListener('resize',size);size();
+const move=(px,py)=>{mx=px;my=py;lastMove=performance.now();
+  if(still)return;for(let k=0;k<2;k++)tr.push({x:px,y:py,vx:(Math.random()-.5)*1.6,vy:(Math.random()-.5)*1.6-.4,r:2+Math.random()*3,life:1,c:k?'#ffc83d':'#fff6c8'})};
+addEventListener('pointermove',e=>move(e.clientX,e.clientY),{passive:true});
+addEventListener('pointerdown',e=>{move(e.clientX,e.clientY);if(still)return;for(let k=0;k<18;k++){const a=k/18*6.283;tr.push({x:e.clientX,y:e.clientY,vx:Math.cos(a)*3,vy:Math.sin(a)*3,r:2.5,life:1,c:cols[k%cols.length]})}},{passive:true});
+addEventListener('pointerleave',()=>{mx=my=-999});
+function star(px,py,r){x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.4:r;x.lineTo(px+Math.cos(a)*rr,py+Math.sin(a)*rr)}x.closePath();x.fill()}
+function frame(){
+  x.clearRect(0,0,W,H);
+  const near=performance.now()-lastMove<2500;
+  for(const s of sp){
+    if(!still){
+      if(near){const ddx=s.x-mx,ddy=s.y-my,d2=ddx*ddx+ddy*ddy,R=140;
+        if(d2<R*R&&d2>1){const d=Math.sqrt(d2),f=(1-d/R)*2.2;s.vx+=ddx/d*f;s.vy+=ddy/d*f;s.va+=(Math.random()-.5)*.02}}
+      s.vx*=.9;s.vy*=.9;s.x+=s.dx+s.vx;s.y+=s.dy+s.vy;s.a+=s.va;
+      if(s.y>H+12){s.y=-12;s.x=Math.random()*W}if(s.x<-12)s.x=W+12;if(s.x>W+12)s.x=-12;if(s.y<-14)s.y=H+10}
+    x.save();x.translate(s.x,s.y);x.rotate(s.a);x.globalAlpha=s.o;x.fillStyle=s.c;
+    x.beginPath();x.roundRect?x.roundRect(-s.l/2,-1.6,s.l,3.2,1.6):x.rect(-s.l/2,-1.6,s.l,3.2);x.fill();x.restore();
+  }
+  tr=tr.filter(p=>p.life>0);
+  for(const p of tr){p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.life-=.025;x.globalAlpha=Math.max(p.life,0);x.fillStyle=p.c;star(p.x,p.y,p.r*(.5+p.life*.7))}
+  x.globalAlpha=1;
+  if(!still||tr.length)requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+<style>
 .top{text-align:center;padding:clamp(22px,4vw,44px) 16px 0;position:relative;z-index:2}
 .top p{margin:0;color:var(--soft);font-weight:500}
 .top .names{color:var(--gold);font-weight:600;font-size:15px;margin-bottom:6px;text-wrap:balance}
